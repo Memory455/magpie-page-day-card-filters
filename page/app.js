@@ -292,7 +292,9 @@
         ctx.fillText(m.value, R, y);
         const mw = ctx.measureText(m.value).width;
         ctx.textAlign = "left";
-        ctx.fillText(fit(ctx, m.name, inner - 44 - mw - 14), L + 44, y);
+        const width = inner - 44 - mw - 14;
+        const provider = m.provider ? " · " + fit(ctx, m.provider, width * .36) : "";
+        ctx.fillText(fit(ctx, m.name, width - ctx.measureText(provider).width) + provider, L + 44, y);
       }
       if (a.more) {
         y += 24;

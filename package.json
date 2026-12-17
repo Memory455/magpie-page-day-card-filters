@@ -1,6 +1,6 @@
 {
   "name": "magpie-page-day-card-filters",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Day Card Filters for Magpie. Filter a day, week, month or all-time usage receipt by agent, provider, model, account, source and request status.",
   "files": [
     "page",

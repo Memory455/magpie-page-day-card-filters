@@ -25,7 +25,7 @@ test('uses filtered totals when the gateway offers unfiltered alternatives, and 
   const {options,card} = await usage({...range,agent:'code',model:'vendor/m',provider:'p'},async()=>example);
   assert.equal(options.agent.length,2);
   assert.deepEqual(card.agents.map(a=>a.id),['code']);
-  assert.deepEqual(card.agents[0].models.map(m=>[m.model,m.cost]),[['vendor/m',2]]);
+  assert.deepEqual(card.agents[0].models.map(m=>[m.model,m.providerName,m.cost]),[['vendor/m','P',2]]);
   assert.doesNotMatch(JSON.stringify(card), /Private|private-session|different/);
   assert.equal(DayView.tokensOf(card),66);
   assert.equal(DayView.hitRate(card),0.8);
@@ -33,6 +33,39 @@ test('uses filtered totals when the gateway offers unfiltered alternatives, and 
   assert.equal(receipt.tagline,'已筛选');
   assert.equal(receipt.stats.find(x=>x.label==='活跃天数').value,'1 / 7');
   assert.equal(receipt.stats.some(x=>x.label==='连续使用'),false);
+});
+
+test('switching providers changes model costs even when the gateway returns the same model groups', async () => {
+  const model = 'vendor/m';
+  const providers = [{id:'chatgpt',name:'ChatGPT'}, {id:'relay',name:'Example API'}];
+  const read = async query => {
+    const id = query.get('provider');
+    const cost = id === 'chatgpt' ? 2 : 7;
+    return { ...example, providers, cost, by: {
+      agent: [{id:'code', name:'Code', calls:1, cost}],
+      modelAt: [{id:'chatgpt/'+model, cost:2}, {id:'relay/'+model, cost:7}],
+    } };
+  };
+  for (const [{id,name},cost] of [[providers[0],2],[providers[1],7]]) {
+    const {card} = await usage({...range,provider:id}, read);
+    assert.equal(card.cost, cost);
+    assert.equal(card.agents[0].cost, cost);
+    assert.deepEqual(card.agents[0].models.map(m=>[m.model,m.provider,m.cost]),[[model,id,cost]]);
+    const [line] = DayView.card({...range,...card},'zh').agents[0].models;
+    assert.equal(line.provider, name);
+    assert.equal(line.value, '$'+cost+'.00');
+  }
+});
+
+test('a model selection uses provider totals scoped to that model', async () => {
+  const {card} = await usage({...range,model:'vendor/m'},async()=>({
+    ...example, by:{...example.by,
+      agent:[agents[0]],
+      provider:[{id:'p',name:'P',cost:2}],
+      modelAt:[{id:'p/vendor/m',cost:2}, {id:'p/vendor/other-model',cost:20}],
+    },
+  }));
+  assert.deepEqual(card.agents[0].models.map(m=>[m.model,m.provider,m.cost]),[['vendor/m','p',2]]);
 });
 
 test('uses all request totals and keeps model shares separate for different agents', async () => {

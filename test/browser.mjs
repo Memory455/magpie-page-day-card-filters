@@ -6,7 +6,7 @@ import {startServer} from '../lib/server.mjs';
 const {chromium} = createRequire(import.meta.url)(process.env.DAY_CARD_PLAYWRIGHT || 'playwright-core');
 const date='2026-12-17';
 const agents=[{id:'codex',name:'Codex',calls:2,cost:1.2},{id:'claude',name:'Claude Code',calls:1,cost:3.7}];
-const menu={agents,providers:[{id:'openai',name:'OpenAI'}],accounts:[{id:'acct',name:'Test account'}],callerKeys:[{id:'k',name:'Key A'}],computers:[{id:'this'},{id:'laptop',name:'Laptop'}],purposes:['unmarked','kind:review']};
+const menu={agents,providers:[{id:'openai',name:'OpenAI'},{id:'relay',name:'Example API'}],accounts:[{id:'acct',name:'Test account'}],callerKeys:[{id:'k',name:'Key A'}],computers:[{id:'this'},{id:'laptop',name:'Laptop'}],purposes:['unmarked','kind:review']};
 const seen=[];
 let fail=false;
 const gateway=createServer((req,res)=>{
@@ -15,8 +15,12 @@ const gateway=createServer((req,res)=>{
   const p=Object.fromEntries(url.searchParams);seen.push(p);
   const empty = p.q==='missing';
   const calls=empty?0:p.retried?1:p.agent==='codex'?2:3;
-  const data={...menu,period:p.period,calls,errors:0,retried:p.retried?1:0,cost:calls*0.6,input:1234,output:600,cache_read:10000,
-    by:{agent:empty?[]:agents.map(a=>a.id===p.agent?{...a,cost:calls*.6,calls}:a),modelAt:[{id:'openai/gpt-test',calls,cost:calls*.6}],model:[{id:'gpt-test'}],callerKey:[{id:'none'}]},rows:[{session:'never sent'}]};
+  const cost = calls * (p.provider === 'relay' ? 2.3 : 0.6);
+  const providerGroups = [{id:'openai',calls,cost:calls*0.6},{id:'relay',calls,cost:calls*2.3}];
+  const data={...menu,period:p.period,calls,errors:0,retried:p.retried?1:0,cost,input:1234,output:600,cache_read:10000,
+    by:{agent:empty?[]:agents.map(a=>a.id===p.agent?{...a,cost,calls}:a),
+      provider:providerGroups,modelAt:providerGroups.map(g=>({...g,id:g.id+'/gpt-test'})),
+      model:[{id:'gpt-test'}],callerKey:[{id:'none'}]},rows:[{session:'never sent'}]};
   const send=()=>fail?res.writeHead(503).end():res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(data));
   if(p.q==='slow')setTimeout(send,450);else send();
 });
@@ -76,6 +80,14 @@ try {
   await pick('agent','codex');await pick('account','acct');await pick('status','retried');
   assert.equal(await el('filter-count').textContent(),'3');
   assert.ok(seen.some(p=>p.agent==='codex'&&p.account==='acct'&&p.retried==='1'));
+  for (const [provider,name,cost,other] of [['openai','OpenAI','$0.60','Example API'],['relay','Example API','$2.30','OpenAI']]) {
+    await el('card').evaluate(()=>{ window.printed=[]; });
+    await pick('provider',provider);
+    const printed = await el('card').evaluate(()=>window.printed);
+    assert.ok(printed.includes('GPT-TEST · '+name));
+    assert.ok(!printed.includes('GPT-TEST · '+other));
+    assert.equal(printed.filter(part=>part===cost).length,3,'total, agent and model must all reflect the provider');
+  }
   if(process.env.DAY_CARD_SCREENSHOT)await page.screenshot({path:process.env.DAY_CARD_SCREENSHOT});
   await el('filter-q').fill('slow');await el('filter-q').press('Enter');
   await el('filter-q').fill('missing');await ready();

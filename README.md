@@ -20,7 +20,7 @@ magpie plugin add github:Memory455/magpie-page-day-card-filters
 
 - Agent, provider, model, account, purpose, computer, gateway key, source, status and keyword.
 - Combine conditions and carry them across dates and ranges. The model and keyword fields are mutually exclusive, as they are in Magpie's request page. Reopening the plugin starts with all requests.
-- The receipt recalculates cost, requests, errors and tokens using Magpie's ledger. The PNG marks the result as filtered and leaves account names, gateway key names and search text out of the image.
+- The receipt recalculates cost, requests, errors and tokens using Magpie's ledger. Filtered model rows include the provider so the same model can be distinguished across providers. The PNG marks the result as filtered and leaves account names, gateway key names and search text out of the image.
 - 「失败」包含至少一次尝试失败的请求。「错误」只统计最终失败。「重试成功」包含重试后获得回复的请求。
 - 筛选后的卡片省略连续使用天数和历史日均对比。网关返回逐日统计时，周、月和累计卡片会显示活跃天数及活跃日均。
 

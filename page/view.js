@@ -349,7 +349,12 @@
         // give: none, a missing one, or its generic dot.
         icon: a.id === "amp" && (a.icon === "generic" || !day.icons?.[a.icon]?.src) ? "amp-official" : a.icon || "",
         value: money(a.cost, cur, rate),
-        models: models.slice(0, maxModels).map((m) => ({ name: upper(m.model || "?"), icon: m.icon || "", value: money(m.cost, cur, rate) })),
+        models: models.slice(0, maxModels).map((m) => ({
+          name: upper(m.model || "?"),
+          provider: day.filtered ? m.providerName || m.provider || "" : "",
+          icon: m.icon || "",
+          value: money(m.cost, cur, rate),
+        })),
         more: hidden ? t.more(hidden) : "",
       };
     });
