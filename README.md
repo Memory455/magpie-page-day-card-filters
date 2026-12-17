@@ -1,45 +1,64 @@
-# Day Card Filters · 每日用量卡筛选版
+# Day Card Filters
 
-A Magpie page that turns a day, a week, a month or all of your usage into a receipt you can copy or save as a PNG. Filter it using the same request fields as **Usage → Requests**.
+Turn your Magpie usage into a receipt you can copy or save as a PNG. Filter requests by provider, model, or agent to see where your money and tokens went.
 
-基于 [Magpie 社区的 Day card 0.3.8](https://github.com/magpie-community/plugins/tree/6390850771bcac7a8afc300cb2bca93d052ca516/packages/day-card)，保留背景、日期、缩放和 PNG 导出，新增「用量 → 请求」风格的组合筛选。
+![Day Card Filters showing a sample receipt for Codex requests through Example API](filters-preview.png)
 
-![The filter panel and a receipt with sample usage](filters-preview.png)
+## Install
 
-## Install · 安装
-
-Open **Plugins → Discover** in Magpie and search for **Day Card Filters**, or install from GitHub.
+In Magpie, open **Plugins → Discover** and search for **Day Card Filters**, or install it from GitHub.
 
 ```sh
 magpie plugin add github:Memory455/magpie-page-day-card-filters
 ```
 
-安装后，在 Magpie 侧栏打开「插件 → 每日用量卡 · 筛选」。点「筛选」选择条件，点「清空筛选」恢复完整账单。已在 Magpie 0.1.6631 上测试。Magpie 会自动启动插件的本地服务。
+Open **Plugins → Day Card Filters** in the sidebar. Magpie starts the plugin's local service automatically. Tested with Magpie 0.1.6631.
 
-## Request filters · 筛选条件
+## Create a receipt
 
-- Agent, provider, model, account, purpose, computer, gateway key, source, status and keyword.
-- Combine conditions and carry them across dates and ranges. The model and keyword fields are mutually exclusive, as they are in Magpie's request page. A new page starts with all requests. If Magpie keeps the page in memory, returning to it refreshes the data and keeps your picks.
-- The receipt recalculates cost, requests, errors and tokens using Magpie's ledger. Filtered model rows include the provider so the same model can be distinguished across providers. The PNG marks the result as filtered and leaves account names, gateway key names and search text out of the image.
-- 「失败」包含至少一次尝试失败的请求。「错误」只统计最终失败。「重试成功」包含重试后获得回复的请求。
-- 筛选后的卡片省略连续使用天数和历史日均对比。网关返回逐日统计时，周、月和累计卡片会显示活跃天数及活跃日均。
+1. Choose **Day**, **Week**, **Month**, or **All**. Week and Month cover the 7 or 30 days ending on the selected date.
+2. Open **Filters** to combine the fields from **Usage → Requests**. Filter by agent, provider, model, account, purpose, computer, gateway key, source, or status. Selecting a model clears the keyword search and vice versa.
+3. Review costs by agent and model. Filtered receipts show the provider alongside each model so you can compare the same model across providers.
+4. Choose a background, zoom in to inspect the receipt, then select **Copy image** or **Save PNG**. The image marks filtered results and omits account names, gateway key names, and search terms.
 
-## Local data · 本地数据
+Changing the date or period keeps your filters. Select **Clear filters** to see all requests again.
 
-The plugin's Bun host serves the page on loopback, port `3495` by default. The `port` plugin option can change this. Magpie Web serves the page through its existing proxy. The service reads the local gateway's `GET /v1/magpie/usage/requests` and sends only aggregates and filter choices to the page. Magpie's `usage:day` read provides the unfiltered receipt, date range, and display settings. There is no separate telemetry or upload.
+### How to read the numbers
 
-Open **Filters** to prepare an in-memory snapshot of the current range. The page recalculates the receipt locally. A new keyword searches an index in the existing plugin service. Nothing polls in the background. Return to the plugin, change the date or period, or click **Refresh usage** to fetch current data.
+The **Failed** filter includes requests with at least one failed attempt. **Retried** counts those that eventually succeeded. **Errors** counts only requests that ultimately failed.
 
-- 首次展开「筛选」时，插件按顺序读取当前区间的请求，最多每页 500 条。只看原始账单时不会扫描请求明细。历史较长时首次准备可能需要几秒。
-- 看到「本地筛选」和更新时间后，切换供应商、模型等条件、清空筛选或收起再展开面板都不会重新查询网关。新关键词由现有插件服务在内存中搜索。页面只接收分组统计和选项，搜索索引最多保留 4 份，闲置 30 分钟后过期，插件不把缓存写入磁盘。
-- 页面停留期间不会自动轮询。重新进入插件、切换日期或日／周／月／全部、点击「今天」旁的刷新按钮会重新读取用量。面板关闭且没有筛选条件时，明细会等到下次展开再读取。
-- 超过 5 万条、分页不完整或汇总校验不一致时，面板会提示改用网关查询，并在本页保留最近 12 个筛选组合的结果。网关限流或繁忙时，插件会按较短的等待提示重试一次。
+Filtered receipts omit the usage streak and comparison with the historical daily average. When the gateway provides daily totals, weekly, monthly, and all-time receipts show active days and average cost per active day.
 
-请求日期使用本机网关的用量时区。通过 Magpie Web 跨时区查看时，可在 Magpie 的用量设置中指定时区，使两边的日期划分一致。筛选查询失败时会隐藏旧卡片并暂停导出，重试或清空条件即可恢复。
+## Refresh and caching
 
-## Development · 开发
+Click **Refresh usage** next to **Today**, change the date or period, or return to the plugin to get fresh data. The page never polls in the background. A new page starts with all requests. If Magpie keeps the page open, your filters stay in place when you return.
 
-Install the checked-out folder using `magpie plugin add .` from the repository root. Stop the GitHub copy first if both use the same local port. The included tests use synthetic usage records.
+The first time you open **Filters**, the plugin reads up to 500 records at a time. Large histories can take a few seconds. Viewing the original receipt skips this step.
+
+| Panel status | What happens when you change filters |
+| --- | --- |
+| **Filtering locally** | The page recalculates totals without querying the gateway. Keyword searches use the local service's in-memory index. |
+| **Using gateway queries** | The plugin queries the gateway for new combinations and caches the last 12 results. |
+
+The plugin switches to gateway queries if the period exceeds 50,000 records, a page is incomplete, or the totals fail verification. If the gateway is busy or rate-limited, the plugin retries once after a short wait when possible.
+
+If a filtered query fails, the plugin hides the previous receipt and pauses export. Select **Retry** or **Clear filters** to recover.
+
+## Local data and privacy
+
+The plugin's Bun service listens on `127.0.0.1:3495` by default. Use the `port` option to change the port. Magpie Web uses its existing proxy.
+
+Magpie's `usage:day` supplies the original receipt, date range, and display settings. The service reads `GET /v1/magpie/usage/requests` from the local gateway and sends only grouped totals and filter choices to the page.
+
+The plugin keeps usage data in memory and sends no telemetry. The service retains up to four search indexes. Each expires after 30 minutes of inactivity.
+
+Request dates follow the gateway's usage time zone. If you use Magpie Web from another time zone, set the time zone in Magpie's usage settings to align day boundaries.
+
+## Development
+
+Run `magpie plugin add .` from the repository root to load a local checkout. Disable the GitHub installation first if both copies use the same port.
+
+The tests use synthetic records. The browser test needs Chromium and permission to listen on localhost.
 
 ```sh
 npm test
@@ -48,8 +67,10 @@ npm install --ignore-scripts
 npm run test:browser
 ```
 
-The browser test uses Chromium. Set `CHROMIUM` to its executable path and `DAY_CARD_PLAYWRIGHT` to an existing `playwright-core` install if needed. Run the browser test where localhost listening is allowed.
+Set `CHROMIUM` to the Chromium executable and `DAY_CARD_PLAYWRIGHT` to an existing `playwright-core` installation if needed.
 
-## Credits · 来源
+## Credits
 
-[Day card by magpie-community](https://github.com/magpie-community/plugins/tree/main/packages/day-card) is MIT-licensed. Its receipt design follows [nowdex](https://nowdex.app). See [LICENSE](LICENSE), [NOTICE](NOTICE) and the [font license](page/fonts.LICENSE.txt). This repository is maintained independently.
+This independently maintained plugin builds on [Day card 0.3.8 by magpie-community](https://github.com/magpie-community/plugins/tree/6390850771bcac7a8afc300cb2bca93d052ca516/packages/day-card). The receipt design draws inspiration from [nowdex](https://nowdex.app).
+
+See the [MIT license](LICENSE), [attribution notice](NOTICE), and [font license](page/fonts.LICENSE.txt).
