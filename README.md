@@ -1,5 +1,7 @@
 # Day Card Filters
 
+**English** · [简体中文](./README.zh-CN.md)
+
 Turn your Magpie usage into a receipt you can copy or save as a PNG. Filter requests by provider, model, or agent to see where your money and tokens went.
 
 ![Day Card Filters showing a sample receipt for Codex requests through Example API](filters-preview.png)
