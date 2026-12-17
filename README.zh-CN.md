@@ -50,6 +50,8 @@ magpie plugin add github:Memory455/magpie-page-day-card-filters
 
 插件的 Bun 服务默认监听 `127.0.0.1:3495`，可通过插件选项 `port` 修改端口。Magpie 网页版使用已有的代理访问插件。
 
+Magpie 重新加载插件时，新旧进程可能短暂并存。新进程会先确认端口上运行的是本插件，复用现有服务，等旧进程释放端口后再接管。如果端口被其他程序占用，请在插件选项里将 `port` 改为一个空闲端口。
+
 插件通过 Magpie 的 `usage:day` 读取原始账单、日期范围和显示设置。本地服务通过网关接口 `GET /v1/magpie/usage/requests` 读取请求记录，只将分组统计和筛选选项返回给页面。
 
 用量缓存只保存在内存中，插件不会发送遥测数据。本地服务最多保留 4 份搜索索引，每份索引闲置 30 分钟后过期。
@@ -60,10 +62,11 @@ magpie plugin add github:Memory455/magpie-page-day-card-filters
 
 在仓库根目录运行 `magpie plugin add .` 加载本地代码。如果从 GitHub 安装的版本占用了同一端口，请先停用该版本。
 
-测试使用模拟记录。浏览器测试需要 Chromium，并需要允许测试服务监听本机回环地址。
+测试使用模拟记录。服务测试和浏览器测试需要监听本机回环地址，浏览器测试还需要 Chromium。
 
 ```sh
 npm test
+npm run test:service
 bun test ./day-card.test.mjs
 npm install --ignore-scripts
 npm run test:browser

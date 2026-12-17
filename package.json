@@ -1,6 +1,6 @@
 {
   "name": "magpie-page-day-card-filters",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Day Card Filters for Magpie. Filter a day, week, month or all-time usage receipt by agent, provider, model, account, source and request status.",
   "files": [
     "page",
@@ -61,6 +61,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "start": "node serve.mjs",
+    "test:service": "node test/service.mjs",
     "test:browser": "node test/browser.mjs",
     "test:receipt": "bun test ./day-card.test.mjs"
   },

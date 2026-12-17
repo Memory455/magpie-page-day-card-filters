@@ -1,4 +1,4 @@
-import { startServer } from "./lib/server.mjs";
+import { startPluginService } from "./lib/service.mjs";
 
 let started;
 
@@ -6,7 +6,7 @@ export default {
   id: "magpie-page-day-card-filters",
   server: async (_input, options) => {
     if (!started) {
-      started = startServer({ port: Number(options?.port) || 3495 }).catch((error) => {
+      started = startPluginService(Number(options?.port) || 3495).catch((error) => {
         started = null;
         throw error;
       });
