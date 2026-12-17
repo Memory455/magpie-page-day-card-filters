@@ -11,6 +11,7 @@
 <script src="icons.js"></script>
 <script src="view.js"></script>
 <script src="backgrounds.js"></script>
+<script src="rollup.js"></script>
 <script src="filters.js"></script>
 <script src="app.js" defer></script>
 </head>
@@ -30,6 +31,9 @@
     </div>
     <button type="button" class="step" id="next" aria-label="Next day" data-t-label="next"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
     <button type="button" id="today" data-t="today">Today</button>
+    <button type="button" id="refresh" class="step" data-t-label="refresh" aria-label="Refresh usage">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.3 6a5.6 5.6 0 1 0 0 4M13.3 2.5V6H9.8"/></svg>
+    </button>
   </div>
   <div class="share">
   <div class="filter-wrap">
@@ -53,6 +57,7 @@
   </div>
 </header>
     <section id="filter-pop" data-t-label="filters" hidden>
+      <p id="filter-cache" role="status"></p>
       <div id="filter-fields"></div>
       <div class="filter-actions">
         <label class="filter-search"><span data-t="search">Search</span><input id="filter-q" type="search" maxlength="256" autocomplete="off"></label>

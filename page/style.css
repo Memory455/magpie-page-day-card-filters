@@ -109,3 +109,7 @@ main[aria-busy="true"] { opacity: .45; }
   #date-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #date { max-width: 100%; }
 }
+
+#filter-cache { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+#filter-cache:empty { display: none; }
+#filter-pop select:disabled, #filter-pop input:disabled { opacity: .55; }

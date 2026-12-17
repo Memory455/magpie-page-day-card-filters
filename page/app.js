@@ -500,10 +500,20 @@
   });
 
   // ---- reading a day ----
-  let base, baseSpan, wanted = '', pending, timer, busy = false, failed = false;
+  let base, baseSpan, latestDays, wanted = '', pending, timer, busy = false, failed = false;
   const filters = DayFilters(() => V.text(lang), delay => load(wanted, delay, true), () => { if (state.size) fitCard(); });
+  let restartNeeded = false;
   function shareState() {
     $('copy').disabled = $('save').disabled = !magpie.image || busy || failed || !state.day;
+  }
+  function failureMessage(err) {
+    const t = V.text(lang);
+    const reason = String(err?.message || err);
+    if (reason === 'usage:day from') return t.updateSpan;
+    if (/usage:day/.test(reason)) return t.update;
+    restartNeeded = reason === 'restartError';
+    if (['restartError', 'expiredError', 'rateError', 'busyError', 'timeoutError'].includes(reason)) return t[reason];
+    return t.filterError;
   }
   function load(date, delay = 0, reuse = false) {
     const n = ++state.loading;
@@ -511,8 +521,10 @@
     pending?.abort();
     pending = new AbortController();
     clearTimeout(timer);
+    if (!reuse) filters.reset();
     busy = true;
     failed = false;
+    restartNeeded = false;
     $('retry').hidden = true;
     $('main').setAttribute('aria-busy', 'true');
     shareState();
@@ -524,26 +536,32 @@
   async function readDay(n, date, reuse, signal) {
     const span = state.span;
     const t = V.text(lang);
+    let baseReady = false;
     try {
       let day = base;
       if (!reuse || !day || span !== baseSpan || (date || day.today) !== day.date) {
         const params = { date: date || '', tz: zone };
         if (span !== 'day') {
-          const end = date || (await magpie.read('usage:day', { date: '', tz: zone })).today;
-          if (signal.aborted) return;
-          params.date = end;
-          params.from = V.spanFrom(span, end);
+          if (!date) {
+            const today = await magpie.read('usage:day', { date: '', tz: zone });
+            if (signal.aborted) return;
+            params.date = today.today;
+            latestDays = today.days;
+          }
+          params.from = V.spanFrom(span, params.date);
         }
         day = await magpie.read('usage:day', params);
         if (signal.aborted) return;
         if (span !== 'day' && !day.from) throw new Error('usage:day from');
         base = day;
         baseSpan = span;
+        if (day.date === day.today) latestDays = day.days;
       }
       if (state.date !== day.date || state.day?.from !== day.from || reuse) state.zoom = 1;
       state.date = day.date;
       paintBar();
-      let filtered;
+      baseReady = true;
+      let filtered, warning;
       try {
         filtered = await filters.read(day, signal);
         if (signal.aborted) return;
@@ -552,20 +570,21 @@
         if (signal.aborted) return;
         if (filters.active) throw err;
         // The original card can still be used when the gateway is offline.
+        warning = failureMessage(err);
         filters.render({});
       }
       state.day = filtered?.card ? { ...day, ...filtered.card } : day;
-      status(!filtered ? t.filterError : state.day.filtered && !state.day.calls ? t.noMatch : '', !filtered, true);
-      $('retry').hidden = !!filtered;
+      status(warning || (state.day.filtered && !state.day.calls ? t.noMatch : ''), !!warning, true);
+      $('retry').hidden = !warning;
       $('main').hidden = false;
       await draw();
     } catch (err) {
       if (signal.aborted) return;
+      if (!baseReady) filters.reset(false);
       failed = true;
       $('main').hidden = true;
       $('retry').hidden = false;
-      const reason = String(err?.message || err);
-      status(reason === 'usage:day from' ? t.updateSpan : /usage:day/.test(reason) ? t.update : t.filterError, true, true);
+      status(failureMessage(err), true, true);
     } finally {
       if (n === state.loading) {
         busy = false;
@@ -574,7 +593,7 @@
       }
     }
   }
-  $('retry').onclick = () => load(wanted);
+  $('refresh').onclick = $('retry').onclick = () => restartNeeded ? location.reload() : load(wanted);
 
   function paintBar() {
     const d = base;
@@ -595,19 +614,11 @@
 
   // ---- the day menu: the days that had calls, newest first ----
   const menu = $("menu");
-  let menuOpening = 0;
-  async function openMenu() {
+  function openMenu() {
     const d = base;
     if (!d) return;
-    // a day or span in the past knows only the days up to it: the days
-    // after it come from a read of today's
-    let latest = d.days;
-    if (d.date !== d.today) {
-      const n = ++menuOpening;
-      try { latest = (await magpie.read("usage:day", { date: "", tz: zone })).days; } catch { latest = null; }
-      if (n !== menuOpening || base !== d) return;
-    }
-    const days = V.menuDays(d.days, d.today, latest);
+    // The initial read already contains the days after a historical date.
+    const days = V.menuDays(d.days, d.today, latestDays);
     menu.replaceChildren(...days.map((x) => {
       const li = document.createElement("li");
       li.setAttribute("role", "option");
@@ -628,7 +639,6 @@
     menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }
   function closeMenu() {
-    menuOpening++;
     if (menu.hidden) return;
     $("date").setAttribute("aria-expanded", "false");
     menu.classList.add("closing");
@@ -953,8 +963,19 @@
   });
 
   magpie.onTheme((t) => { lang = t.lang; words(); filters.render(); paintBar(); if (grid.childElementCount) paintPicker(); draw(); });
-  // today's numbers keep coming while the page is open
-  setInterval(() => { if (!busy && !failed && base && state.date === base.today && document.visibilityState !== "hidden") load(""); }, 60_000);
+  // Magpie can keep the frame alive off screen. Only an actual return
+  // to this plugin starts a fresh read. No polling while it stays open.
+  let visible = magpie.visible, initialized = false;
+  magpie.onVisibility((show) => {
+    if (visible === show) return;
+    visible = show;
+    if (!initialized) return;
+    if (show) load(wanted);
+    else {
+      clearTimeout(timer);
+      pending?.abort();
+    }
+  });
   words();
   filters.render();
   paintBar();
@@ -967,5 +988,6 @@
     // the default backdrop, until the reader picks one
   }
   paintPicker();
-  await load("");
+  initialized = true;
+  if (visible) await load("");
 })();

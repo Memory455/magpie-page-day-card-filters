@@ -2,7 +2,7 @@
 // launcher navigates here. Calls are answered by the same parent window.
 (() => {
   const waiting = new Map();
-  const themes = [];
+  const themes = [], visibility = [];
   let next = 0;
 
   function call(method, params) {
@@ -28,6 +28,7 @@
 
   const api = {
     theme: null,
+    visible: true,
     context: {},
     service: "",
     read: (name, params) => call("read", { name, params }),
@@ -41,12 +42,18 @@
       save: (png, name) => call("image.save", { png, name }),
     },
     onTheme(fn) { themes.push(fn); },
+    onVisibility(fn) { visibility.push(fn); },
   };
 
   addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const message = event.data;
     if (!message || message.magpie !== 1) return;
+    if (message.event === "visibility") {
+      api.visible = (message.data?.visible ?? message.data) !== false;
+      for (const fn of visibility) fn(api.visible);
+      return;
+    }
     if (message.event === "theme") {
       api.theme = message.data;
       paint(message.data);
@@ -60,7 +67,8 @@
     else wait.resolve(message.result);
   });
 
-  api.ready = call("hello").then(({ context, service, ...theme } = {}) => {
+  api.ready = call("hello").then(({ context, service, visible, ...theme } = {}) => {
+    if (typeof visible === "boolean") api.visible = visible;
     api.theme = theme;
     api.context = context || {};
     try { if (service) api.service = new URL(service, location.href).href; } catch {}
