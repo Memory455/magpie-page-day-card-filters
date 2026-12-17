@@ -1,0 +1,76 @@
+{
+  "name": "magpie-page-day-card-filters",
+  "version": "0.1.0",
+  "description": "Day Card Filters for Magpie. Filter a day, week, month or all-time usage receipt by agent, provider, model, account, source and request status.",
+  "files": [
+    "page",
+    "lib",
+    "index.mjs",
+    "serve.mjs",
+    "README.md",
+    "NOTICE",
+    "LICENSE",
+    "filters-preview.png"
+  ],
+  "keywords": [
+    "magpie-plugin",
+    "magpie-page",
+    "day-card",
+    "usage",
+    "filters",
+    "tokens",
+    "cost"
+  ],
+  "license": "MIT",
+  "engines": {
+    "magpie": ">=0.1.3427"
+  },
+  "magpie": {
+    "page": {
+      "title": "Day Card Filters",
+      "titles": {
+        "zh": "每日用量卡 · 筛选",
+        "zh-TW": "每日用量卡 · 篩選",
+        "ja": "使用量カード · 絞り込み",
+        "de": "Tageskarte · Filter"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3495,
+        "option": "port"
+      }
+    },
+    "permissions": [
+      "usage:day"
+    ],
+    "options": {
+      "port": 3495
+    },
+    "name": "Day Card Filters",
+    "summary": {
+      "en": "Day cards with request filters. Narrow cost, requests and tokens by agent, provider, account, model, purpose, computer, gateway key, source, status or keyword, then copy or save a PNG.",
+      "zh": "每日用量卡 · 筛选。可按 Agent、供应商、账号、模型、用途、电脑、网关密钥、来源、状态和关键词查看费用、请求数和 Token，支持复制图片和保存 PNG。"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0zLjUgMS44aDl2MTIuNGwtMS41LTEtMS41IDEtMS41LTEtMS41IDEtMS41LTEtMS41IDF6Ii8+PHBhdGggZD0iTTUuOCA1aDQuNE01LjggNy42aDQuNE01LjggMTAuMmgyLjQiLz48L2c+PC9zdmc+Cg=="
+  },
+  "private": true,
+  "main": "./index.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node serve.mjs",
+    "test:browser": "node test/browser.mjs",
+    "test:receipt": "bun test ./day-card.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.56.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Memory455/magpie-page-day-card-filters.git"
+  },
+  "homepage": "https://github.com/Memory455/magpie-page-day-card-filters#readme",
+  "bugs": {
+    "url": "https://github.com/Memory455/magpie-page-day-card-filters/issues"
+  }
+}
